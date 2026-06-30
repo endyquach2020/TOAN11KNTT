@@ -74,15 +74,6 @@ export default function App() {
   const [isChatOpen, setIsChatOpen] = useState<boolean>(false);
   const [showGreetingTooltip, setShowGreetingTooltip] = useState<boolean>(true);
 
-  // Level Bypass (for easy review/testing)
-  const [bypassLocks, setBypassLocks] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem("math11_bypassLocks") === "true";
-    } catch (e) {
-      return false;
-    }
-  });
-
   useEffect(() => {
     localStorage.setItem("math11_selectedAnswers", JSON.stringify(selectedAnswers));
   }, [selectedAnswers]);
@@ -90,10 +81,6 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("math11_revealedSolutions", JSON.stringify(revealedSolutions));
   }, [revealedSolutions]);
-
-  useEffect(() => {
-    localStorage.setItem("math11_bypassLocks", bypassLocks ? "true" : "false");
-  }, [bypassLocks]);
 
   // Interactive Tools State
   // 1. Trig Circle State
@@ -132,8 +119,6 @@ export default function App() {
 
   // Check if a specific lesson is unlocked
   const isLessonUnlocked = (lessonId: string) => {
-    if (bypassLocks) return true;
-    
     const index = allLessons.findIndex(l => l.id === lessonId);
     if (index <= 0) return true; // First lesson is always unlocked!
     
@@ -155,7 +140,7 @@ export default function App() {
       }, 100);
       return () => clearTimeout(timer);
     }
-  }, [selectedChapterId, selectedLessonId, activeTab, chatMessages, revealedSolutions, selectedAnswers, freqs, u1, dq, nTerms, trigAngle, trigUnit, bypassLocks]);
+  }, [selectedChapterId, selectedLessonId, activeTab, chatMessages, revealedSolutions, selectedAnswers, freqs, u1, dq, nTerms, trigAngle, trigUnit]);
 
   // Find active data
   const currentChapter = chaptersData.find(c => c.id === selectedChapterId) || chaptersData[0];
@@ -398,25 +383,14 @@ export default function App() {
             </button>
           </div>
 
-          {/* Gamified Level Switcher */}
-          <div className="bg-[#f0fdfa] border border-[#ccfbf1] p-3 rounded-xl mb-4 text-xs space-y-2" id="level_control">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-[#0d9488] flex items-center gap-1.5">
-                <Lock size={13} className="text-[#0d9488]" />
-                <span>Mở khóa theo Level</span>
-              </span>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input 
-                  type="checkbox" 
-                  checked={!bypassLocks} 
-                  onChange={() => setBypassLocks(!bypassLocks)}
-                  className="sr-only peer"
-                />
-                <div className="w-8 h-4.5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-[#0d9488]"></div>
-              </label>
+          {/* Học tập tuần tự */}
+          <div className="bg-[#f0fdfa] border border-[#ccfbf1] p-3 rounded-xl mb-4 text-xs space-y-1.5" id="level_control">
+            <div className="flex items-center space-x-1.5 font-bold text-[#0d9488]">
+              <Lock size={13} className="text-[#0d9488]" />
+              <span>Học tập tuần tự (Yêu cầu ≥ 80%)</span>
             </div>
-            <p className="text-[10px] text-[#0f766e] leading-relaxed">
-              Hoàn thành <strong>trên 80%</strong> bài tập tự luyện để mở khóa bài tiếp theo. Tắt đi nếu muốn học tự do.
+            <p className="text-[10px] text-[#0f766e] leading-relaxed font-sans font-normal">
+              Em cần hoàn thành <strong>đạt từ 80%</strong> bài tập tự luyện ở bài trước để mở khóa bài tiếp theo. Hệ thống không hỗ trợ xem trước khi chưa đạt yêu cầu.
             </p>
           </div>
 
@@ -634,16 +608,10 @@ export default function App() {
                             setSelectedLessonId(previousLesson.id);
                             setActiveTab("practice");
                           }}
-                          className="w-full bg-[#0d9488] hover:bg-[#0f766e] text-white font-bold py-2.5 px-6 rounded-lg text-xs transition-all shadow-xs flex items-center justify-center gap-2"
+                          className="w-full bg-[#0d9488] hover:bg-[#0f766e] text-white font-bold py-2.5 px-6 rounded-lg text-xs transition-all shadow-xs flex items-center justify-center gap-2 animate-bounce"
                         >
                           <Award size={14} />
-                          Làm bài tập bài trước ngay
-                        </button>
-                        <button
-                          onClick={() => setBypassLocks(true)}
-                          className="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300 font-semibold py-2.5 px-5 rounded-lg text-xs transition-all"
-                        >
-                          Xem nhanh (Xem trước)
+                          Làm bài tập bài trước để đạt ≥ 80% ngay
                         </button>
                       </div>
                     </div>
