@@ -1,0 +1,8 @@
+{
+  "name": "Remix: Toán 11 - Học Tập \u0026 Trợ Lý AI",
+  "description": "Ứng dụng tự học Toán 11 (Kết nối tri thức) theo chương mục kèm bài tập tự luyện và chatbot hỗ trợ giải bài tập bằng AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
