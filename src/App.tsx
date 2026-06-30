@@ -41,7 +41,7 @@ export default function App() {
     {
       id: "initial",
       role: "assistant",
-      content: "Chào em! Thầy là Trợ lý Học tập AI Toán 11 (bộ sách Kết nối tri thức). Thầy có thể giải đáp các thắc mắc về giá trị lượng giác, cấp số cộng/nhân, thống kê ghép nhóm, quan hệ song song hay giới hạn và tính liên tục. Em muốn hỏi thầy bài toán nào hôm nay?",
+      content: "Chào em! Thầy là Thầy Quách Nhị - Trợ lý Học tập Toán 11 (bộ sách Kết nối tri thức). Thầy có thể giải đáp các thắc mắc về giá trị lượng giác, cấp số cộng/nhân, thống kê ghép nhóm, quan hệ song song hay giới hạn và tính liên tục. Em muốn hỏi thầy bài toán nào hôm nay?",
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }
   ]);
@@ -351,7 +351,7 @@ export default function App() {
             </div>
             <div>
               <h1 className="text-xl md:text-2xl font-display font-bold tracking-tight text-[#134e4a] flex items-center gap-2">
-                Học Tập Thông Minh <span className="text-[#0d9488] text-sm hidden md:inline bg-[#f0fdfa] px-3 py-0.5 rounded-full font-sans font-medium border border-[#ccfbf1]">Toán 11 • Trợ Lý AI</span>
+                Học Tập Thông Minh <span className="text-[#0d9488] text-sm hidden md:inline bg-[#f0fdfa] px-3 py-0.5 rounded-full font-sans font-medium border border-[#ccfbf1]">Toán 11 • Thầy Quách Nhị</span>
               </h1>
               <p className="text-xs text-[#0f766e] font-sans mt-0.5">Bộ sách Kết Nối Tri Thức Với Cuộc Sống</p>
             </div>
@@ -751,7 +751,7 @@ export default function App() {
                       <Info size={18} className="text-[#0d9488] shrink-0 mt-0.5" />
                       <div className="text-xs text-[#134e4a] leading-relaxed">
                         <p className="font-bold mb-0.5">Mẹo tự học hiệu quả:</p>
-                        Nếu em muốn hiểu sâu thêm công thức hoặc muốn giải chi tiết bài toán SGK nào khác, hãy gửi câu hỏi ở khung chat bên phải nhé! Thầy AI luôn sẵn sàng hỗ trợ em từng bước chi tiết.
+                        Nếu em muốn hiểu sâu thêm công thức hoặc muốn giải chi tiết bài toán SGK nào khác, hãy gửi câu hỏi ở khung chat bên phải nhé! Thầy Quách Nhị luôn sẵn sàng hỗ trợ em từng bước chi tiết.
                       </div>
                     </div>
                   </div>
@@ -1196,7 +1196,7 @@ export default function App() {
                       Với các bài học liên quan tới <strong>Quan hệ song song trong không gian</strong> và <strong>Giới hạn/Liên tục</strong>, việc biểu diễn số liệu bằng máy tính số đơn thuần sẽ khó lột tả được hết các hình vẽ hoặc cách lập luận hình học/giới hạn logic.
                     </p>
                     <p className="text-xs text-[#134e4a] leading-relaxed font-sans">
-                      Do đó, em hãy dùng ngay <strong>Trợ lý AI Toán học</strong> ở khung bên cạnh! Chỉ cần gõ câu hỏi thắc mắc, thầy AI sẽ hướng dẫn giải chi tiết, phân tích không gian 3 chiều hoặc giải các bài toán giới hạn phức tạp từng bước một cực kì dễ hiểu!
+                      Do đó, em hãy dùng ngay <strong>Thầy Quách Nhị</strong> ở khung bên cạnh! Chỉ cần gõ câu hỏi thắc mắc, Thầy Quách Nhị sẽ hướng dẫn giải chi tiết, phân tích không gian 3 chiều hoặc giải các bài toán giới hạn phức tạp từng bước một cực kì dễ hiểu!
                     </p>
                   </div>
                 )}
@@ -1226,7 +1226,7 @@ export default function App() {
               <Sparkles size={12} />
             </div>
             <div className="flex-1 font-sans pr-4">
-              <p className="font-bold text-[#0d9488]">Thầy AI đang online!</p>
+              <p className="font-bold text-[#0d9488]">Thầy Quách Nhị đang online!</p>
               <p className="text-[11px] text-[#0f766e] leading-snug mt-0.5">Em cần giải toán lượng giác, cấp số cộng hay hình học? Hỏi thầy ngay nhé! 💬</p>
             </div>
             <button 
@@ -1277,7 +1277,7 @@ export default function App() {
                 </div>
                 <div>
                   <h3 className="text-sm font-display font-bold leading-tight flex items-center gap-1">
-                    <span>Thầy AI Toán 11</span>
+                    <span>Thầy Quách Nhị Toán 11</span>
                     <Sparkles size={12} className="text-teal-200 animate-pulse" />
                   </h3>
                   <div className="flex items-center gap-1.5 mt-0.5">
@@ -1334,7 +1334,7 @@ export default function App() {
 
               {isChatLoading && (
                 <div className="flex flex-col items-start space-y-1" id="chat_loader">
-                  <span className="text-[9px] text-slate-400 px-1">Thầy AI đang suy nghĩ...</span>
+                  <span className="text-[9px] text-slate-400 px-1">Thầy Quách Nhị đang suy nghĩ...</span>
                   <div className="bg-white p-3 rounded-2xl rounded-tl-none border border-slate-100 flex items-center space-x-2 text-slate-500 shadow-3xs">
                     <Loader2 size={13} className="animate-spin text-[#0d9488]" />
                     <span className="text-xs font-sans text-slate-500">Đang soạn câu trả lời...</span>
