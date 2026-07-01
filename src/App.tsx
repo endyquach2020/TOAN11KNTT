@@ -14,6 +14,7 @@ import {
   Menu, 
   X, 
   CheckCircle2, 
+  XCircle,
   Compass, 
   TrendingUp, 
   BarChart3,
@@ -41,7 +42,7 @@ export default function App() {
     {
       id: "initial",
       role: "assistant",
-      content: "Chào em! Thầy là Thầy Quách Nhị - Trợ lý Học tập Toán 11 (bộ sách Kết nối tri thức). Thầy có thể giải đáp các thắc mắc về giá trị lượng giác, cấp số cộng/nhân, thống kê ghép nhóm, quan hệ song song hay giới hạn và tính liên tục. Em muốn hỏi thầy bài toán nào hôm nay?",
+      content: "Chào em! Thầy là Trợ lý Học tập AI Toán 11 (bộ sách Kết nối tri thức). Thầy có thể giải đáp các thắc mắc về giá trị lượng giác, cấp số cộng/nhân, thống kê ghép nhóm, quan hệ song song hay giới hạn và tính liên tục. Em muốn hỏi thầy bài toán nào hôm nay?",
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }
   ]);
@@ -74,6 +75,18 @@ export default function App() {
   const [isChatOpen, setIsChatOpen] = useState<boolean>(false);
   const [showGreetingTooltip, setShowGreetingTooltip] = useState<boolean>(true);
 
+  // Level Bypass (for easy review/testing)
+  const [bypassLocks, setBypassLocks] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("math11_bypassLocks") === "true";
+    } catch (e) {
+      return false;
+    }
+  });
+
+  // State for temporary answers in fill-in-the-blank exercises
+  const [tempAnswers, setTempAnswers] = useState<Record<string, string>>({});
+
   useEffect(() => {
     localStorage.setItem("math11_selectedAnswers", JSON.stringify(selectedAnswers));
   }, [selectedAnswers]);
@@ -81,6 +94,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("math11_revealedSolutions", JSON.stringify(revealedSolutions));
   }, [revealedSolutions]);
+
+  useEffect(() => {
+    localStorage.setItem("math11_bypassLocks", bypassLocks ? "true" : "false");
+  }, [bypassLocks]);
 
   // Interactive Tools State
   // 1. Trig Circle State
@@ -113,12 +130,21 @@ export default function App() {
   // Calculate completion progress for a lesson
   const getLessonProgress = (lessonObj: typeof chaptersData[0]["lessons"][0]) => {
     if (!lessonObj.exercises || lessonObj.exercises.length === 0) return 100;
-    const correctCount = lessonObj.exercises.filter(ex => selectedAnswers[ex.id] === ex.answer).length;
+    const correctCount = lessonObj.exercises.filter(ex => {
+      const userAns = selectedAnswers[ex.id];
+      if (!userAns) return false;
+      if (ex.type === "fill_blank") {
+        return userAns.trim().toLowerCase() === ex.answer.trim().toLowerCase();
+      }
+      return userAns === ex.answer;
+    }).length;
     return Math.round((correctCount / lessonObj.exercises.length) * 100);
   };
 
   // Check if a specific lesson is unlocked
   const isLessonUnlocked = (lessonId: string) => {
+    if (bypassLocks) return true;
+    
     const index = allLessons.findIndex(l => l.id === lessonId);
     if (index <= 0) return true; // First lesson is always unlocked!
     
@@ -140,7 +166,7 @@ export default function App() {
       }, 100);
       return () => clearTimeout(timer);
     }
-  }, [selectedChapterId, selectedLessonId, activeTab, chatMessages, revealedSolutions, selectedAnswers, freqs, u1, dq, nTerms, trigAngle, trigUnit]);
+  }, [selectedChapterId, selectedLessonId, activeTab, chatMessages, revealedSolutions, selectedAnswers, freqs, u1, dq, nTerms, trigAngle, trigUnit, bypassLocks]);
 
   // Find active data
   const currentChapter = chaptersData.find(c => c.id === selectedChapterId) || chaptersData[0];
@@ -336,7 +362,7 @@ export default function App() {
             </div>
             <div>
               <h1 className="text-xl md:text-2xl font-display font-bold tracking-tight text-[#134e4a] flex items-center gap-2">
-                Học Tập Thông Minh <span className="text-[#0d9488] text-sm hidden md:inline bg-[#f0fdfa] px-3 py-0.5 rounded-full font-sans font-medium border border-[#ccfbf1]">Toán 11 • Thầy Quách Nhị</span>
+                Học Tập Thông Minh <span className="text-[#0d9488] text-sm hidden md:inline bg-[#f0fdfa] px-3 py-0.5 rounded-full font-sans font-medium border border-[#ccfbf1]">Toán 11 • Trợ Lý AI</span>
               </h1>
               <p className="text-xs text-[#0f766e] font-sans mt-0.5">Bộ sách Kết Nối Tri Thức Với Cuộc Sống</p>
             </div>
@@ -383,14 +409,25 @@ export default function App() {
             </button>
           </div>
 
-          {/* Học tập tuần tự */}
-          <div className="bg-[#f0fdfa] border border-[#ccfbf1] p-3 rounded-xl mb-4 text-xs space-y-1.5" id="level_control">
-            <div className="flex items-center space-x-1.5 font-bold text-[#0d9488]">
-              <Lock size={13} className="text-[#0d9488]" />
-              <span>Học tập tuần tự (Yêu cầu ≥ 80%)</span>
+          {/* Gamified Level Switcher */}
+          <div className="bg-[#f0fdfa] border border-[#ccfbf1] p-3 rounded-xl mb-4 text-xs space-y-2" id="level_control">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-[#0d9488] flex items-center gap-1.5">
+                <Lock size={13} className="text-[#0d9488]" />
+                <span>Mở khóa theo Level</span>
+              </span>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input 
+                  type="checkbox" 
+                  checked={!bypassLocks} 
+                  onChange={() => setBypassLocks(!bypassLocks)}
+                  className="sr-only peer"
+                />
+                <div className="w-8 h-4.5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-[#0d9488]"></div>
+              </label>
             </div>
-            <p className="text-[10px] text-[#0f766e] leading-relaxed font-sans font-normal">
-              Em cần hoàn thành <strong>đạt từ 80%</strong> bài tập tự luyện ở bài trước để mở khóa bài tiếp theo. Hệ thống không hỗ trợ xem trước khi chưa đạt yêu cầu.
+            <p className="text-[10px] text-[#0f766e] leading-relaxed">
+              Hoàn thành <strong>trên 80%</strong> bài tập tự luyện để mở khóa bài tiếp theo. Tắt đi nếu muốn học tự do.
             </p>
           </div>
 
@@ -608,10 +645,16 @@ export default function App() {
                             setSelectedLessonId(previousLesson.id);
                             setActiveTab("practice");
                           }}
-                          className="w-full bg-[#0d9488] hover:bg-[#0f766e] text-white font-bold py-2.5 px-6 rounded-lg text-xs transition-all shadow-xs flex items-center justify-center gap-2 animate-bounce"
+                          className="w-full bg-[#0d9488] hover:bg-[#0f766e] text-white font-bold py-2.5 px-6 rounded-lg text-xs transition-all shadow-xs flex items-center justify-center gap-2"
                         >
                           <Award size={14} />
-                          Làm bài tập bài trước để đạt ≥ 80% ngay
+                          Làm bài tập bài trước ngay
+                        </button>
+                        <button
+                          onClick={() => setBypassLocks(true)}
+                          className="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300 font-semibold py-2.5 px-5 rounded-lg text-xs transition-all"
+                        >
+                          Xem nhanh (Xem trước)
                         </button>
                       </div>
                     </div>
@@ -719,7 +762,7 @@ export default function App() {
                       <Info size={18} className="text-[#0d9488] shrink-0 mt-0.5" />
                       <div className="text-xs text-[#134e4a] leading-relaxed">
                         <p className="font-bold mb-0.5">Mẹo tự học hiệu quả:</p>
-                        Nếu em muốn hiểu sâu thêm công thức hoặc muốn giải chi tiết bài toán SGK nào khác, hãy gửi câu hỏi ở khung chat bên phải nhé! Thầy Quách Nhị luôn sẵn sàng hỗ trợ em từng bước chi tiết.
+                        Nếu em muốn hiểu sâu thêm công thức hoặc muốn giải chi tiết bài toán SGK nào khác, hãy gửi câu hỏi ở khung chat bên phải nhé! Thầy AI luôn sẵn sàng hỗ trợ em từng bước chi tiết.
                       </div>
                     </div>
                   </div>
@@ -797,22 +840,62 @@ export default function App() {
 
                 {currentLesson.exercises.map((exercise, index) => {
                   const selectedOpt = selectedAnswers[exercise.id];
-                  const isCorrect = selectedOpt === exercise.answer;
+                  const isCorrect = exercise.type === "fill_blank"
+                    ? (selectedOpt || "").trim().toLowerCase() === (exercise.answer || "").trim().toLowerCase()
+                    : selectedOpt === exercise.answer;
                   const isAnswered = !!selectedOpt;
                   const isSolOpen = !!revealedSolutions[exercise.id];
 
                   return (
                     <div key={exercise.id} className="bg-white rounded-xl p-5 border border-[#ccfbf1] shadow-xs space-y-4" id={`exercise_card_${exercise.id}`}>
                       {/* Exercise Header */}
-                      <div className="flex items-start justify-between">
-                        <span className="bg-[#f0fdfa] text-[#0d9488] border border-[#ccfbf1] text-xs font-semibold px-2.5 py-1 rounded">
-                          Bài tự luyện {index + 1}
-                        </span>
-                        {isAnswered && (
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${isCorrect ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
-                            {isCorrect ? "Chính xác! 🎉" : "Thử lại nhé 💪"}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="bg-[#f0fdfa] text-[#0d9488] border border-[#ccfbf1] text-xs font-semibold px-2.5 py-1 rounded">
+                            Bài tự luyện {index + 1}
                           </span>
-                        )}
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                            exercise.type === "true_false" 
+                              ? "bg-indigo-50 border-indigo-200 text-indigo-700"
+                              : exercise.type === "fill_blank"
+                              ? "bg-amber-50 border-amber-200 text-amber-700"
+                              : "bg-[#f0fdfa] border-[#ccfbf1] text-[#0d9488]"
+                          }`}>
+                            {exercise.type === "true_false" 
+                              ? "Trắc nghiệm Đúng/Sai" 
+                              : exercise.type === "fill_blank" 
+                              ? "Điền khuyết" 
+                              : "Trắc nghiệm 4 lựa chọn"}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {isAnswered && (
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${isCorrect ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
+                              {isCorrect ? "Chính xác! 🎉" : "Thử lại nhé 💪"}
+                            </span>
+                          )}
+                          {isAnswered && (
+                            <button
+                              onClick={() => {
+                                setSelectedAnswers(prev => {
+                                  const updated = { ...prev };
+                                  delete updated[exercise.id];
+                                  return updated;
+                                });
+                                setTempAnswers(prev => {
+                                  const updated = { ...prev };
+                                  delete updated[exercise.id];
+                                  return updated;
+                                });
+                              }}
+                              className="text-slate-400 hover:text-slate-600 p-1 text-[11px] font-medium border border-slate-200 hover:border-slate-300 rounded transition flex items-center gap-0.5"
+                              title="Làm lại câu này"
+                            >
+                              <RotateCcw size={10} />
+                              <span>Làm lại</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       {/* Question Text */}
@@ -821,7 +904,7 @@ export default function App() {
                       </p>
 
                       {/* Multiple Choice Options */}
-                      {exercise.options && (
+                      {(!exercise.type || exercise.type === "multiple_choice") && exercise.options && (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2" id={`options_${exercise.id}`}>
                           {exercise.options.map((opt) => {
                             const isThisSelected = selectedOpt === opt;
@@ -842,8 +925,9 @@ export default function App() {
                               <button
                                 key={opt}
                                 id={`opt_${exercise.id}_${opt.charAt(0)}`}
+                                disabled={isAnswered}
                                 onClick={() => handleSelectOption(exercise.id, opt)}
-                                className={`w-full text-left px-4 py-3 rounded-lg border text-xs transition-all flex items-center justify-between ${btnStyle}`}
+                                className={`w-full text-left px-4 py-3 rounded-lg border text-xs transition-all flex items-center justify-between ${btnStyle} ${isAnswered ? "cursor-default" : "cursor-pointer"}`}
                               >
                                 <span>{opt}</span>
                                 {isThisSelected && opt === exercise.answer && (
@@ -852,6 +936,93 @@ export default function App() {
                               </button>
                             );
                           })}
+                        </div>
+                      )}
+
+                      {/* True/False Options */}
+                      {exercise.type === "true_false" && (
+                        <div className="flex gap-4 max-w-xs" id={`tf_options_${exercise.id}`}>
+                          {["Đúng", "Sai"].map((val) => {
+                            const isThisSelected = selectedOpt === val;
+                            let btnStyle = "border-slate-200 hover:bg-slate-50 text-slate-700 bg-white";
+                            
+                            if (isThisSelected) {
+                              if (val === exercise.answer) {
+                                btnStyle = "bg-emerald-50 border-emerald-500 text-emerald-800 font-bold";
+                              } else {
+                                btnStyle = "bg-rose-50 border-rose-300 text-rose-800 font-bold";
+                              }
+                            } else if (isAnswered && val === exercise.answer) {
+                              btnStyle = "bg-emerald-50/50 border-emerald-400 text-emerald-700";
+                            }
+
+                            return (
+                              <button
+                                key={val}
+                                id={`tf_opt_${exercise.id}_${val}`}
+                                disabled={isAnswered}
+                                onClick={() => handleSelectOption(exercise.id, val)}
+                                className={`flex-1 text-center py-2.5 rounded-lg border text-xs font-semibold transition-all flex items-center justify-center gap-1.5 shadow-2xs ${btnStyle} ${isAnswered ? "cursor-default" : "cursor-pointer"}`}
+                              >
+                                <span>{val}</span>
+                                {isThisSelected && val === exercise.answer && (
+                                  <CheckCircle2 size={13} className="text-emerald-600" />
+                                )}
+                                {isThisSelected && val !== exercise.answer && (
+                                  <XCircle size={13} className="text-rose-600" />
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Fill in the blank Input */}
+                      {exercise.type === "fill_blank" && (
+                        <div className="space-y-3" id={`fb_input_container_${exercise.id}`}>
+                          <div className="flex gap-2 max-w-md">
+                            <input
+                              type="text"
+                              value={tempAnswers[exercise.id] !== undefined ? tempAnswers[exercise.id] : (selectedOpt || "")}
+                              disabled={isAnswered}
+                              onChange={(e) => setTempAnswers(prev => ({ ...prev, [exercise.id]: e.target.value }))}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" && !isAnswered) {
+                                  const ans = (tempAnswers[exercise.id] || "").trim();
+                                  if (ans) handleSelectOption(exercise.id, ans);
+                                }
+                              }}
+                              placeholder="Nhập đáp án của em tại đây..."
+                              className={`flex-1 text-xs border rounded-lg px-3 py-2.5 text-[#134e4a] focus:outline-teal-500 bg-white ${
+                                isAnswered 
+                                  ? isCorrect 
+                                    ? "bg-emerald-50 border-emerald-300 text-emerald-950" 
+                                    : "bg-rose-50 border-rose-300 text-rose-950"
+                                  : "border-slate-200"
+                              }`}
+                            />
+                            {!isAnswered && (
+                              <button
+                                onClick={() => {
+                                  const ans = (tempAnswers[exercise.id] || "").trim();
+                                  if (ans) handleSelectOption(exercise.id, ans);
+                                }}
+                                className="bg-[#0d9488] hover:bg-[#0f766e] text-white font-bold px-4 py-2 rounded-lg text-xs transition shadow-2xs"
+                              >
+                                Gửi đáp án
+                              </button>
+                            )}
+                          </div>
+                          {isAnswered && !isCorrect && (
+                            <p className="text-[11px] text-rose-700 font-medium">
+                              Đáp án của em chưa đúng. Đáp án đúng là: <strong className="font-mono bg-rose-100 px-1.5 py-0.5 rounded text-rose-800">{exercise.answer}</strong>
+                            </p>
+                          )}
+                          {isAnswered && isCorrect && (
+                            <p className="text-[11px] text-emerald-700 font-medium">
+                              Chính xác! Đáp án đúng là: <strong className="font-mono bg-emerald-100 px-1.5 py-0.5 rounded text-emerald-800">{exercise.answer}</strong>
+                            </p>
+                          )}
                         </div>
                       )}
 
@@ -1164,7 +1335,7 @@ export default function App() {
                       Với các bài học liên quan tới <strong>Quan hệ song song trong không gian</strong> và <strong>Giới hạn/Liên tục</strong>, việc biểu diễn số liệu bằng máy tính số đơn thuần sẽ khó lột tả được hết các hình vẽ hoặc cách lập luận hình học/giới hạn logic.
                     </p>
                     <p className="text-xs text-[#134e4a] leading-relaxed font-sans">
-                      Do đó, em hãy dùng ngay <strong>Thầy Quách Nhị</strong> ở khung bên cạnh! Chỉ cần gõ câu hỏi thắc mắc, Thầy Quách Nhị sẽ hướng dẫn giải chi tiết, phân tích không gian 3 chiều hoặc giải các bài toán giới hạn phức tạp từng bước một cực kì dễ hiểu!
+                      Do đó, em hãy dùng ngay <strong>Trợ lý AI Toán học</strong> ở khung bên cạnh! Chỉ cần gõ câu hỏi thắc mắc, thầy AI sẽ hướng dẫn giải chi tiết, phân tích không gian 3 chiều hoặc giải các bài toán giới hạn phức tạp từng bước một cực kì dễ hiểu!
                     </p>
                   </div>
                 )}
@@ -1194,7 +1365,7 @@ export default function App() {
               <Sparkles size={12} />
             </div>
             <div className="flex-1 font-sans pr-4">
-              <p className="font-bold text-[#0d9488]">Thầy Quách Nhị đang online!</p>
+              <p className="font-bold text-[#0d9488]">Thầy AI đang online!</p>
               <p className="text-[11px] text-[#0f766e] leading-snug mt-0.5">Em cần giải toán lượng giác, cấp số cộng hay hình học? Hỏi thầy ngay nhé! 💬</p>
             </div>
             <button 
@@ -1245,7 +1416,7 @@ export default function App() {
                 </div>
                 <div>
                   <h3 className="text-sm font-display font-bold leading-tight flex items-center gap-1">
-                    <span>Thầy Quách Nhị Toán 11</span>
+                    <span>Thầy AI Toán 11</span>
                     <Sparkles size={12} className="text-teal-200 animate-pulse" />
                   </h3>
                   <div className="flex items-center gap-1.5 mt-0.5">
@@ -1302,7 +1473,7 @@ export default function App() {
 
               {isChatLoading && (
                 <div className="flex flex-col items-start space-y-1" id="chat_loader">
-                  <span className="text-[9px] text-slate-400 px-1">Thầy Quách Nhị đang suy nghĩ...</span>
+                  <span className="text-[9px] text-slate-400 px-1">Thầy AI đang suy nghĩ...</span>
                   <div className="bg-white p-3 rounded-2xl rounded-tl-none border border-slate-100 flex items-center space-x-2 text-slate-500 shadow-3xs">
                     <Loader2 size={13} className="animate-spin text-[#0d9488]" />
                     <span className="text-xs font-sans text-slate-500">Đang soạn câu trả lời...</span>

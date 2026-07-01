@@ -1,6 +1,7 @@
 import { Chapter } from "../types";
+import { generateExercisesForLesson } from "./exercisePool";
 
-export const chaptersData: Chapter[] = [
+const rawChaptersData: Chapter[] = [
   {
     id: "chuong-1",
     title: "Chương I: Hàm số lượng giác & Phương trình lượng giác",
@@ -714,3 +715,11 @@ export const chaptersData: Chapter[] = [
     ]
   }
 ];
+
+export const chaptersData: Chapter[] = rawChaptersData.map(chapter => ({
+  ...chapter,
+  lessons: chapter.lessons.map(lesson => ({
+    ...lesson,
+    exercises: generateExercisesForLesson(lesson.id, lesson.title)
+  }))
+}));
